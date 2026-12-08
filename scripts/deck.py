@@ -180,8 +180,35 @@ def fill_split(prs, slide: slidesmod.Slide):
     return page
 
 
+def fill_video(prs, slide: slidesmod.Slide):
+    """Full-bleed 16:9 embedded MP4 video slide with dark deep-tech poster frame."""
+    page = prs.slides.add_slide(kit.blank_layout(prs))
+    kit.set_background(page, theme.PAPER)
+    video_ref = slide.meta.get("video", "")
+    poster_ref = slide.meta.get("poster", "")
+    video_path = pathlib.Path(video_ref).expanduser()
+    if not video_path.is_absolute():
+        video_path = ROOT / video_path
+    poster_path = pathlib.Path(poster_ref).expanduser() if poster_ref else None
+    if poster_path and not poster_path.is_absolute():
+        poster_path = ROOT / poster_path
+    if not video_path.exists():
+        raise SystemExit(f"{slide.path.name}: video not found: {video_path}")
+    page.shapes.add_movie(
+        str(video_path),
+        Inches(0),
+        Inches(0),
+        Inches(theme.SLIDE_W),
+        Inches(theme.SLIDE_H),
+        poster_frame_image=str(poster_path) if poster_path and poster_path.exists() else None,
+        mime_type="video/mp4",
+    )
+    return page
+
+
 SPECS = {
     "title": (fill_title, (), None),
+    "video": (fill_video, (), None),
     "figure": (fill_figure, (), 0),
     "columns": (fill_columns, (), None),
     "split": (fill_split, (), None),

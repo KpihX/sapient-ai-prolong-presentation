@@ -27,7 +27,7 @@ FIGS.mkdir(parents=True, exist_ok=True)
 P = theme.PALETTE
 
 
-def _box(ax, x, y, w, h, title, subtitle="", *, fc="#FFFFFF", ec=P["border"],
+def _box(ax, x, y, w, h, title, subtitle="", *, fc=P["surface"], ec=P["border"],
          title_color=P["ink"], sub_color=P["body"], lw=1.4, title_size=10.5, sub_size=8.6,
          title_y=0.67, sub_y=0.30):
     patch = FancyBboxPatch(
@@ -86,42 +86,42 @@ def fig_architecture_pipeline() -> pathlib.Path:
     # Lane 2: 2.86..6.56 (w=3.70)
     # Lane 3: 6.84..9.24 (w=2.40)
     # Lane 4: 9.52..11.95 (w=2.43)
-    _lane(ax, 0.08, 0.14, 2.50, 4.54, "1. INGESTION", fc="#F1F5F9", ec=P["border"], label_color=P["muted"])
-    _lane(ax, 2.86, 0.14, 3.70, 4.54, "2. ORCHESTRATION n8n & IA", fc="#EEF2FF", ec="#A5B4FC", label_color=P["indigo"])
-    _lane(ax, 6.84, 0.14, 2.40, 4.54, "3. STOCKAGE & API", fc="#EFF6FF", ec="#93C5FD", label_color=P["blue"])
-    _lane(ax, 9.52, 0.14, 2.43, 4.54, "4. SURFACE PRODUIT", fc="#F0FDFA", ec="#5EEAD4", label_color=P["teal"])
+    _lane(ax, 0.08, 0.14, 2.50, 4.54, "1. INGESTION", fc="#0F172A", ec=P["border"], label_color=P["muted"])
+    _lane(ax, 2.86, 0.14, 3.70, 4.54, "2. ORCHESTRATION n8n & IA", fc="#131632", ec="#4338CA", label_color=P["indigo"])
+    _lane(ax, 6.84, 0.14, 2.40, 4.54, "3. STOCKAGE & API", fc="#0C1E35", ec="#0284C7", label_color=P["blue"])
+    _lane(ax, 9.52, 0.14, 2.43, 4.54, "4. SURFACE PRODUIT", fc="#0B252E", ec="#0E7490", label_color=P["teal"])
 
     # Lane 1: Sources
-    _box(ax, 0.24, 3.16, 2.18, 1.04, "Email (IMAP)", "Trigger boîte enseignant\n(avis, réunions, urgences)",
-         fc="#FFFFFF", ec=P["border"], title_size=10.0, sub_size=8.3)
-    _box(ax, 0.24, 1.78, 2.18, 1.08, "WhatsApp Bridge", "Baileys (wa-bridge.js)\nRelais temps réel -> webhook",
-         fc="#FFFFFF", ec=P["teal"], title_color=P["teal_dark"], title_size=10.0, sub_size=8.3)
-    _box(ax, 0.24, 0.40, 2.18, 1.08, "Portails & Webhooks", "Flux administratifs\n& demo seed / reset",
-         fc="#FFFFFF", ec=P["border"], title_size=10.0, sub_size=8.3)
+    _box(ax, 0.24, 3.16, 2.18, 1.04, "Email (Gmail OAuth2)", "Poller 12 s par utilisateur\n(avis, réunions, urgences)",
+         fc=P["surface"], ec=P["border"], title_size=10.0, sub_size=8.3)
+    _box(ax, 0.24, 1.78, 2.18, 1.08, "WhatsApp Bridge", "Baileys multi-session QR\nRelais temps réel -> webhook",
+         fc=P["surface"], ec=P["teal_dark"], title_color=P["teal_dark"], title_size=10.0, sub_size=8.3)
+    _box(ax, 0.24, 0.40, 2.18, 1.08, "Google Calendar", "Sync bidirectionnelle OAuth2\n& demo seed / reset",
+         fc=P["surface"], ec=P["border"], title_size=10.0, sub_size=8.3)
 
     # Lane 2: n8n + LLM pipeline
     _box(ax, 3.04, 3.44, 3.34, 0.78, "Normalisation (normalize-*)", "Schéma canonique unique + dédup + horodatage",
-         fc="#FFFFFF", ec=P["indigo"], title_color=P["ink"], title_size=10.0, sub_size=8.3)
+         fc=P["surface"], ec=P["indigo"], title_color=P["ink"], title_size=10.0, sub_size=8.3)
     _box(ax, 3.04, 2.40, 3.34, 0.78, "Enrichissement & pre-classify", "Jointure staff_directory + family_directory",
-         fc="#FFFFFF", ec=P["indigo"], title_color=P["ink"], title_size=10.0, sub_size=8.3)
-    _box(ax, 3.04, 1.36, 3.34, 0.78, "Classification LLM + Extraction", "inferred_receivers + urgence + calendar_patch",
-         fc="#FFFFFF", ec=P["indigo"], title_color=P["indigo"], title_size=10.0, sub_size=8.3)
-    _box(ax, 3.04, 0.36, 3.34, 0.74, "Parse Classified Event", "Validation stricte du schéma JSON avant écriture",
-         fc=P["amber_soft"], ec=P["amber"], title_color=P["ink"], title_size=10.0, sub_size=8.3)
+         fc=P["surface"], ec=P["indigo"], title_color=P["ink"], title_size=10.0, sub_size=8.3)
+    _box(ax, 3.04, 1.36, 3.34, 0.78, "Classification NVIDIA NIM", "inferred_receivers + urgence + calendar_patch",
+         fc=P["surface"], ec=P["indigo"], title_color=P["indigo"], title_size=10.0, sub_size=8.3)
+    _box(ax, 3.04, 0.36, 3.34, 0.74, "Parse & Validate Event", "Validation stricte JSON + fallback FR/EN",
+         fc=P["amber_soft"], ec=P["amber"], title_color=P["amber"], title_size=10.0, sub_size=8.3)
 
     # Lane 3: Storage & REST API (MongoDB + API REST, zero unused vector DB)
-    _box(ax, 7.00, 2.70, 2.08, 1.48, "MongoDB", "school_events\nstaff_directory\nfamily_directory",
-         fc="#FFFFFF", ec=P["blue"], title_color=P["blue"], title_size=10.2, sub_size=8.4, title_y=0.75, sub_y=0.34)
-    _box(ax, 7.00, 0.54, 2.08, 1.48, "API REST publiée", "GET /brief, /feed, /event\nPOST /dashboard/action\nPOST /demo/reset",
-         fc="#FFFFFF", ec=P["teal"], title_color=P["teal_dark"], title_size=10.0, sub_size=8.3, title_y=0.75, sub_y=0.34)
+    _box(ax, 7.00, 2.70, 2.08, 1.48, "MongoDB", "school_events\nusers / RBAC\nstaff & families",
+         fc=P["surface"], ec=P["blue"], title_color=P["blue"], title_size=10.2, sub_size=8.4, title_y=0.75, sub_y=0.34)
+    _box(ax, 7.00, 0.54, 2.08, 1.48, "API REST FastAPI", "GET /brief, /feed, /event\nPOST /dashboard/action\n/api/me/google/calendar",
+         fc=P["surface"], ec=P["teal"], title_color=P["teal"], title_size=10.0, sub_size=8.3, title_y=0.75, sub_y=0.34)
 
     # Lane 4: Product Surface & HITL
     _box(ax, 9.68, 2.98, 2.11, 1.22, "Sapient-AI Web", "React + Vite + TypeScript\nHome / Inbox / Tasks\nCalendar + Wellbeing",
-         fc="#FFFFFF", ec=P["teal"], title_color=P["teal_dark"], title_size=10.0, sub_size=8.2, title_y=0.76, sub_y=0.36)
-    _box(ax, 9.68, 1.56, 2.11, 1.14, "Validation HITL", "Dialogue calendar_patch\nConfirmation humaine\navant overlay agenda",
-         fc=P["amber_soft"], ec=P["amber"], title_color=P["ink"], title_size=10.0, sub_size=8.2, title_y=0.75, sub_y=0.34)
+         fc=P["surface"], ec=P["teal"], title_color=P["teal"], title_size=10.0, sub_size=8.2, title_y=0.76, sub_y=0.36)
+    _box(ax, 9.68, 1.56, 2.11, 1.14, "Validation HITL", "Dialogue calendar_patch\nConfirmation humaine\navant écriture agenda",
+         fc=P["amber_soft"], ec=P["amber"], title_color=P["amber"], title_size=10.0, sub_size=8.2, title_y=0.75, sub_y=0.34)
     _box(ax, 9.68, 0.40, 2.11, 0.88, "Actions & État", "handled / archive -> API",
-         fc="#FFFFFF", ec=P["border"], title_color=P["ink"], title_size=9.8, sub_size=8.3)
+         fc=P["surface"], ec=P["border"], title_color=P["ink"], title_size=9.8, sub_size=8.3)
 
     # Arrows: Lane 1 -> Lane 2
     _arrow(ax, 2.44, 3.70, 3.02, 3.84, color=P["muted"])
@@ -170,19 +170,19 @@ def fig_hitl_decision_flow() -> pathlib.Path:
     # Scenario A (left)
     _box(ax, 0.12, 2.48, 3.38, 1.06, "Scénario A : Informationnel",
          "should_render = false\nRésumé court + notification Inbox\nAucune mutation d'agenda",
-         fc="#FFFFFF", ec=P["teal"], title_color=P["teal_dark"], title_size=10.0, sub_size=8.3,
+         fc=P["surface"], ec=P["teal"], title_color=P["teal"], title_size=10.0, sub_size=8.3,
          title_y=0.77, sub_y=0.33)
 
     # Scenario B (right)
     _box(ax, 3.83, 2.48, 3.38, 1.06, "Scénario B : Impact agenda",
          "should_render = true\nDate / horaire / salle / titre typés\nOuverture dialogue de revue",
-         fc=P["amber_soft"], ec=P["amber"], title_color=P["ink"], title_size=10.0, sub_size=8.3,
+         fc=P["amber_soft"], ec=P["amber"], title_color=P["amber"], title_size=10.0, sub_size=8.3,
          title_y=0.77, sub_y=0.33)
 
     # HITL validation gate
     _box(ax, 3.83, 1.32, 3.38, 0.88, "Validation humaine (HITL)",
-         "L'utilisateur vérifie et confirme\n-> Overlay dans Home + Calendar",
-         fc="#FFFFFF", ec=P["amber"], title_color=P["amber"], title_size=10.0, sub_size=8.4,
+         "L'utilisateur vérifie et confirme\n-> Overlay + Google Calendar",
+         fc=P["surface"], ec=P["amber"], title_color=P["amber"], title_size=10.0, sub_size=8.4,
          title_y=0.70, sub_y=0.30)
 
     # Action / Governance state
@@ -195,11 +195,11 @@ def fig_hitl_decision_flow() -> pathlib.Path:
     wb = FancyBboxPatch(
         (0.12, 0.14), 7.09, 0.92,
         boxstyle="round,pad=0.02,rounding_size=0.09",
-        facecolor="#F0FDFA", edgecolor=P["teal"], linewidth=1.3, zorder=2
+        facecolor=P["teal_soft"], edgecolor=P["teal"], linewidth=1.3, zorder=2
     )
     ax.add_patch(wb)
     ax.text(0.32, 0.84, "WELLBEING INDEX  (Indicateur transparent de charge opérationnelle)",
-            ha="left", va="center", fontsize=8.8, fontweight="bold", color=P["teal_dark"], zorder=3)
+            ha="left", va="center", fontsize=8.8, fontweight="bold", color=P["teal"], zorder=3)
     pills = [
         ("Actions en attente", P["indigo"]),
         ("Urgence", P["coral"]),
@@ -213,7 +213,7 @@ def fig_hitl_decision_flow() -> pathlib.Path:
         pbox = FancyBboxPatch(
             (px, 0.25), pill_w, 0.40,
             boxstyle="round,pad=0.02,rounding_size=0.07",
-            facecolor="#FFFFFF", edgecolor=pcol, linewidth=1.2, zorder=3
+            facecolor=P["surface"], edgecolor=pcol, linewidth=1.2, zorder=3
         )
         ax.add_patch(pbox)
         ax.text(px + pill_w / 2, 0.45, plbl, ha="center", va="center",

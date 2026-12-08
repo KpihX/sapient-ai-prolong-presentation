@@ -11,24 +11,24 @@ from deckkit import Box, Level, TextStyle
 SLIDE_W = 13.333
 SLIDE_H = 7.5
 
-# Palette (hex without # for python-pptx, with # in PALETTE for matplotlib)
-PAPER = "F8FAFC"       # crisp cool off-white ground
-SURFACE = "F1F5F9"     # subtle slate card fill
-INK = "0F172A"         # deep slate navy (titles)
-BODY_INK = "334155"    # readable slate (body text)
-MUTED = "64748B"       # captions, footers, axes
-BORDER = "CBD5E1"      # 1px hairline border
+# Dark deep-tech palette (hex without # for python-pptx, with # in PALETTE for matplotlib)
+PAPER = "0B1120"       # deep obsidian slate ground
+SURFACE = "111C30"     # elevated dark card fill
+INK = "F8FAFC"         # crisp white titles
+BODY_INK = "CBD5E1"    # readable cool silver body text
+MUTED = "94A3B8"       # captions, footers, axes
+BORDER = "1E293B"      # 1px hairline border
 
-TEAL = "0F766E"        # primary brand accent (operational clarity)
-TEAL_SOFT = "CCFBF1"
-TEAL_DARK = "115E59"
-INDIGO = "4F46E5"      # AI / automation / orchestration accent
-INDIGO_SOFT = "E0E7FF"
-AMBER = "D97706"       # Human-in-the-Loop validation accent
-AMBER_SOFT = "FEF3C7"
-CORAL = "DC2626"       # operational friction / urgency
-CORAL_SOFT = "FEE2E2"
-BLUE = "2563EB"        # storage / API layer
+TEAL = "22D3EE"        # primary deep-tech cyan accent
+TEAL_SOFT = "0F293A"
+TEAL_DARK = "10B981"   # emerald live-status accent
+INDIGO = "818CF8"      # AI / automation / orchestration accent
+INDIGO_SOFT = "1E1B4B"
+AMBER = "F59E0B"       # Human-in-the-Loop validation accent
+AMBER_SOFT = "3B2C10"
+CORAL = "F87171"       # operational friction / urgency
+CORAL_SOFT = "3B1519"
+BLUE = "38BDF8"        # storage / API layer
 
 PALETTE = {
     "paper": f"#{PAPER}",
