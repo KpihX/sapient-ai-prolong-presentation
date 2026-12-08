@@ -21,7 +21,7 @@ outcome: "Parallèle Prolong Ops : capter des flux externes hétérogènes à co
 
 ## Notes
 
-Côté business, les coûts, le pricing et l'architecture d'inférence sont directement liés (détail mathématique en Annexe A1).
+Côté business, les coûts, le pricing et l'architecture d'inférence sont directement liés (modèle complet dans scripts/figures/economics.py).
 
 1. Modèle économique : à 290 €/mois par établissement (~5 €/enseignant), on reste sous le seuil d'appel d'offres dans une zone peu sensible au prix (|ε_p| ≈ 0,56 < 1), avec un ROI supérieur à 40x et un point mort à 11 écoles. Pour l'extraction JSON visée, deux régimes réalistes existent (le gratuit plafonnant à ~224 users / 4 écoles pour un pilote) :
    - Cas 1 Souverain local (Mac Mini M4 Pro) : coûts fixes matériels élevés (2 200 € par palier de 112 users), coût variable minimal (0,11 €/user) et données 100 % sur site.

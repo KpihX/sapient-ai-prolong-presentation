@@ -1,9 +1,9 @@
 ---
 layout: top_image_cards
-image: assets/live_n8n_cropped.png
+image: build/figs/architecture_pipeline.png
 ---
 
-# Architecture & Production : pipeline n8n 11 nœuds
+# Architecture & Production : 4 couches industrialisées
 
 ## Contrat strict {teal}
 JSON calendar_patch typé (date, horaire, salle), zéro regex côté UI.
