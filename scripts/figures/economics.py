@@ -111,33 +111,52 @@ def simulate_24m() -> dict[str, np.ndarray]:
     # Fixed operating costs: lean founder/dev M1-M12 (2 750 EUR/mo incl. infra+tools),
     # +1 Ops/Sales from M13 (5 750 EUR/mo)
     fixed_costs = np.where(months <= 12, 2750.0, 5750.0)
-    var_costs = users * C_VAR_API_USER
-    total_costs = fixed_costs + var_costs
-    mrr = schools * PRICE_SCHOOL_MONTH
+    var_costs_api = users * C_VAR_API_USER
+    total_costs_api = fixed_costs + var_costs_api
+    rev_monthly = schools * PRICE_SCHOOL_MONTH
 
-    # Monthly billing cash-flow (collections = MRR, initial setup CAPEX 2 500 EUR at M1)
-    cf_monthly = mrr - total_costs
-    cf_monthly[0] -= 2500.0
-    cum_monthly = np.cumsum(cf_monthly)
+    # Model 1: Free Tier (hits hard cap at ~224 users = 4 schools at M4 -> growth capped!)
+    schools_free = np.minimum(schools, 4.0)
+    rev_free = schools_free * PRICE_SCHOOL_MONTH
+    cf_free = rev_free - fixed_costs
+    cf_free[0] -= 1500.0
+    cum_free = np.cumsum(cf_free)
 
-    # Annual billing cash-flow (3 200 EUR collected upfront when each school signs, renewed at +12m)
+    # Model 2a: Paid Cloud API (monthly billing)
+    cf_api_monthly = rev_monthly - total_costs_api
+    cf_api_monthly[0] -= 2500.0
+    cum_api_monthly = np.cumsum(cf_api_monthly)
+
+    # Model 2b: Paid Cloud API (annual billing paid upfront -> cash collected in advance)
     cash_in_annual = np.zeros(24, dtype=float)
     for i in range(24):
         cash_in_annual[i] += new_schools[i] * PRICE_SCHOOL_ANNUAL
         if i >= 12:
             cash_in_annual[i] += new_schools[i - 12] * PRICE_SCHOOL_ANNUAL
-    cf_annual = cash_in_annual - total_costs
-    cf_annual[0] -= 2500.0
-    cum_annual = np.cumsum(cf_annual)
+    cf_api_annual = cash_in_annual - total_costs_api
+    cf_api_annual[0] -= 2500.0
+    cum_api_annual = np.cumsum(cf_api_annual)
+
+    # Model 3: Sovereign On-Premise (Mac Mini M4 Pro: high fixed hardware CAPEX per 112 users,
+    # very low variable cost: electricity + maintenance ~0.11 EUR/user/mo)
+    nodes_needed = np.maximum(1.0, np.ceil(users / N_PER_MAC_NODE))
+    new_nodes = np.diff(np.concatenate([[0.0], nodes_needed]))
+    hw_capex = new_nodes * MAC_CAPEX_EUR
+    var_costs_local = users * 0.11 + nodes_needed * MAC_ELEC_EUR_MONTH
+    cf_local = rev_monthly - (fixed_costs + var_costs_local + hw_capex)
+    cf_local[0] -= 2500.0
+    cum_local = np.cumsum(cf_local)
 
     return {
         "months": months,
         "schools": schools,
-        "mrr": mrr,
+        "rev_monthly": rev_monthly,
         "fixed_costs": fixed_costs,
-        "total_costs": total_costs,
-        "cum_monthly": cum_monthly,
-        "cum_annual": cum_annual,
+        "total_costs_api": total_costs_api,
+        "cum_free": cum_free,
+        "cum_api_monthly": cum_api_monthly,
+        "cum_api_annual": cum_api_annual,
+        "cum_local": cum_local,
     }
 
 
@@ -172,7 +191,7 @@ def fig_unit_economics_scaling() -> pathlib.Path:
     ax1.axvspan(0, N_MAX_FREE, color=P["coral"], alpha=0.08)
     ax1.text(
         N_MAX_FREE + 18, 1280,
-        f"Plafond Free Tier\nN_max ≈ {N_MAX_FREE} users\n(40 RPM, sans SLA)",
+        f"Plafond Gratuit\nN_max ≈ {N_MAX_FREE} users\n(40 req/min, non garanti)",
         color=P["coral"], fontsize=8.3, fontweight="bold", va="top",
     )
     ax1.annotate(
@@ -222,7 +241,7 @@ def fig_unit_economics_scaling() -> pathlib.Path:
 
     ax2.set_title("Demande B2B Éducation, revenu et élasticité-prix", color=P["ink"], fontsize=11.0, fontweight="bold", pad=10)
     ax2.set_xlabel("Prix mensuel par établissement (€ / mois)", color=P["body"], fontsize=9.2)
-    ax2.set_ylabel("MRR potentiel cible (k€ / mois)", color=P["teal"], fontsize=9.2)
+    ax2.set_ylabel("Revenu mensuel potentiel (k€ / mois)", color=P["teal"], fontsize=9.2)
     ax2.set_xlim(100, 650)
     ax2.set_ylim(0, 38)
 
@@ -241,77 +260,72 @@ def fig_unit_economics_scaling() -> pathlib.Path:
 
 
 def fig_cashflow_24m() -> pathlib.Path:
-    """Annex A2: 24-month MRR vs Fixed/Variable Costs + Cumulative Cash-Flow (Monthly vs Annual)."""
+    """Slide 5: Single full-width 24-month Cumulative Cash-Flow comparing the 3 models."""
     sim = simulate_24m()
     m = sim["months"]
 
     W, H = 12.03, 5.10
     fig = plt.figure(figsize=(W, H), dpi=240, facecolor=P["paper"])
-    ax1 = fig.add_axes([0.065, 0.14, 0.415, 0.74])
-    ax2 = fig.add_axes([0.565, 0.14, 0.405, 0.74])
-    _style_ax(ax1)
-    _style_ax(ax2)
+    ax = fig.add_axes([0.075, 0.14, 0.895, 0.76])
+    _style_ax(ax)
 
-    # --- Left panel: MRR vs Fixed & Total Costs ---
-    ax1.fill_between(m, 0, sim["fixed_costs"] / 1000.0, color=P["indigo"], alpha=0.20, label="Coûts fixes (équipe + infra)")
-    ax1.fill_between(m, sim["fixed_costs"] / 1000.0, sim["total_costs"] / 1000.0, color=P["amber"], alpha=0.35, label="Coûts variables (API + Baileys)")
-    ax1.plot(m, sim["total_costs"] / 1000.0, color=P["amber"], lw=2.0)
-    ax1.plot(m, sim["mrr"] / 1000.0, color=P["teal"], lw=2.6, marker="o", ms=3.2, label="MRR (290 €/mois/école)")
+    cf_ann = sim["cum_api_annual"] / 1000.0
+    cf_api = sim["cum_api_monthly"] / 1000.0
+    cf_loc = sim["cum_local"] / 1000.0
+    cf_fre = sim["cum_free"] / 1000.0
 
-    # Break-even month (first month where MRR >= total_costs)
-    be_idx = int(np.argmax(sim["mrr"] >= sim["total_costs"]))
-    be_m = m[be_idx]
-    be_s = int(sim["schools"][be_idx])
-    ax1.axvline(be_m, color=P["teal_dark"], lw=1.4, ls="--")
-    ax1.annotate(
-        f"Point mort M{be_m}\n({be_s} écoles, {sim['mrr'][be_idx]/1000:.1f} k€ MRR)",
-        xy=(be_m, sim["mrr"][be_idx] / 1000.0),
-        xytext=(be_m - 6.2, 8.8),
-        color=P["teal_dark"], fontsize=8.3, fontweight="bold",
-        arrowprops=dict(arrowstyle="->", color=P["teal_dark"], lw=1.2),
+    ax.axhline(0, color=P["muted"], lw=1.3)
+    ax.plot(m, cf_ann, color=P["teal_dark"], lw=2.8, marker="s", ms=4.0,
+            label="Modèle Cloud API (paiement annuel d'avance) : fixes bas, variable 0,41 €/user")
+    ax.plot(m, cf_api, color=P["teal"], lw=2.6, marker="o", ms=4.0,
+            label="Modèle Cloud API (paiement mensuel) : fixes bas, variable 0,41 €/user")
+    ax.plot(m, cf_loc, color=P["amber"], lw=2.5, marker="^", ms=4.2,
+            label="Modèle Souverain Local (Mac Mini M4 Pro) : fixes matériels élevés, variable 0,11 €/user")
+    ax.plot(m, cf_fre, color=P["coral"], lw=2.0, ls="--",
+            label="Modèle Gratuit (plafonné à ~224 users / 4 écoles) : non viable en croissance")
+
+    ax.fill_between(m, cf_loc, 0, where=(cf_loc < 0), color=P["amber"], alpha=0.08)
+
+    # Key annotations
+    min_api_i = int(np.argmin(cf_api))
+    min_loc_i = int(np.argmin(cf_loc))
+    min_ann_i = int(np.argmin(cf_ann))
+
+    ax.annotate(
+        f"API annuel : creux {cf_ann[min_ann_i]:.1f} k€\n(retour positif dès M4)",
+        xy=(m[min_ann_i], cf_ann[min_ann_i]),
+        xytext=(3.8, 36.0),
+        color=P["teal_dark"], fontsize=8.8, fontweight="bold",
+        arrowprops=dict(arrowstyle="->", color=P["teal_dark"], lw=1.3),
+    )
+    ax.annotate(
+        f"API mensuel : creux {cf_api[min_api_i]:.1f} k€\n(fonds propres ~13 k€, équilibre M15)",
+        xy=(m[min_api_i], cf_api[min_api_i]),
+        xytext=(11.2, 10.0),
+        color=P["teal"], fontsize=8.6, fontweight="bold",
+        arrowprops=dict(arrowstyle="->", color=P["teal"], lw=1.3),
+    )
+    ax.annotate(
+        f"Souverain Mac Mini : creux {cf_loc[min_loc_i]:.1f} k€\n(achats matériel par paliers de 112 users)",
+        xy=(m[min_loc_i], cf_loc[min_loc_i]),
+        xytext=(1.6, -54.0),
+        color=P["amber"], fontsize=8.6, fontweight="bold",
+        arrowprops=dict(arrowstyle="->", color=P["amber"], lw=1.3),
+    )
+    ax.text(
+        15.2, -73.0,
+        "Gratuit : bloqué à 4 écoles\n(trésorerie en chute libre)",
+        color=P["coral"], fontsize=8.4, fontweight="bold",
     )
 
-    ax1.set_title("MRR vs Structure de coûts (Fixes & Variables)", color=P["ink"], fontsize=11.0, fontweight="bold", pad=10)
-    ax1.set_xlabel("Mois (M1 à M24)", color=P["body"], fontsize=9.2)
-    ax1.set_ylabel("k€ / mois", color=P["body"], fontsize=9.2)
-    ax1.set_xlim(1, 24)
-    ax1.set_ylim(0, 17.5)
-    leg1 = ax1.legend(loc="upper left", frameon=True, facecolor=P["paper"], edgecolor=P["border"], fontsize=7.8)
-    for t in leg1.get_texts():
-        t.set_color(P["ink"])
-
-    # --- Right panel: Cumulative Cash-Flow (Monthly vs Annual Billing / BFR effect) ---
-    cm = sim["cum_monthly"] / 1000.0
-    ca = sim["cum_annual"] / 1000.0
-    ax2.axhline(0, color=P["muted"], lw=1.2)
-    ax2.plot(m, cm, color=P["coral"], lw=2.3, marker="o", ms=3.0, label="Trésorerie cumulée (mensuel)")
-    ax2.plot(m, ca, color=P["teal_dark"], lw=2.5, marker="s", ms=3.0, label="Trésorerie cumulée (annuel, BFR < 0)")
-    ax2.fill_between(m, cm, 0, where=(cm < 0), color=P["coral"], alpha=0.14)
-
-    min_m_idx = int(np.argmin(cm))
-    min_a_idx = int(np.argmin(ca))
-    ax2.annotate(
-        f"Creux mensuel : {cm[min_m_idx]:.1f} k€\n(besoin fonds propres ~13 k€)",
-        xy=(m[min_m_idx], cm[min_m_idx]),
-        xytext=(m[min_m_idx] + 2.2, cm[min_m_idx] - 12),
-        color=P["coral"], fontsize=8.1, fontweight="bold",
-        arrowprops=dict(arrowstyle="->", color=P["coral"], lw=1.2),
-    )
-    ax2.annotate(
-        f"Creux annuel : {ca[min_a_idx]:.1f} k€\n(effet BFR négatif)",
-        xy=(m[min_a_idx], ca[min_a_idx]),
-        xytext=(m[min_a_idx] + 3.0, 28.0),
-        color=P["teal_dark"], fontsize=8.1, fontweight="bold",
-        arrowprops=dict(arrowstyle="->", color=P["teal_dark"], lw=1.2),
-    )
-
-    ax2.set_title("Courbe de Cash-Flow cumulée & Capitaux propres", color=P["ink"], fontsize=11.0, fontweight="bold", pad=10)
-    ax2.set_xlabel("Mois (M1 à M24)", color=P["body"], fontsize=9.2)
-    ax2.set_ylabel("Trésorerie cumulée (k€)", color=P["body"], fontsize=9.2)
-    ax2.set_xlim(1, 24)
-    ax2.set_ylim(-35, 115)
-    leg2 = ax2.legend(loc="upper left", frameon=True, facecolor=P["paper"], edgecolor=P["border"], fontsize=7.8)
-    for t in leg2.get_texts():
+    ax.set_title("Courbe de Cash-Flow cumulée sur 24 mois : comparaison des 3 modèles",
+                 color=P["ink"], fontsize=12.0, fontweight="bold", pad=12)
+    ax.set_xlabel("Mois (M1 à M24  |  2 pilotes M1-M2 puis croissance vers 51 écoles)", color=P["body"], fontsize=9.5)
+    ax.set_ylabel("Trésorerie cumulée (k€)", color=P["body"], fontsize=9.5)
+    ax.set_xlim(1, 24)
+    ax.set_ylim(-82, 120)
+    leg = ax.legend(loc="upper left", frameon=True, facecolor=P["paper"], edgecolor=P["border"], fontsize=8.5)
+    for t in leg.get_texts():
         t.set_color(P["ink"])
 
     out = FIGS / "cashflow_24m.png"
@@ -323,16 +337,15 @@ def fig_cashflow_24m() -> pathlib.Path:
 
 def print_summary() -> None:
     sim = simulate_24m()
-    be_idx = int(np.argmax(sim["mrr"] >= sim["total_costs"]))
+    be_idx = int(np.argmax(sim["rev_monthly"] >= sim["total_costs_api"]))
     print("\n=== SAPIENT-AI ECONOMICS SUMMARY ===")
     print(f"Tokens/user/month : {TIN_MONTH_M*1000:.1f}k in + {TOUT_MONTH_M*1000:.1f}k out ({EVENTS_PER_USER_MONTH} events)")
     print(f"Free tier ceiling : {N_MAX_FREE} users (40 RPM, eta={ETA})")
     print(f"Paid API var cost : {C_VAR_API_USER:.3f} EUR/user/mo (LLM {C_LLM_API_PER_USER:.3f} + Infra {C_INFRA_VAR_USER:.2f})")
     print(f"Local Mac Mini M4 : {N_PER_MAC_NODE} users/node, {MAC_MONTHLY_NODE:.1f} EUR/node/mo")
     print(f"Pricing           : {PRICE_SCHOOL_MONTH:.0f} EUR/mo/school ({REVENUE_PER_USER:.2f} EUR/user, gross margin {(1-C_VAR_API_USER/REVENUE_PER_USER)*100:.1f}%)")
-    print(f"Break-even        : M{sim['months'][be_idx]} ({int(sim['schools'][be_idx])} schools, MRR {sim['mrr'][be_idx]:.0f} EUR)")
-    print(f"Peak cash trough  : Monthly {sim['cum_monthly'].min()/1000:.1f} kEUR | Annual {sim['cum_annual'].min()/1000:.1f} kEUR")
-    print(f"M24 ARR           : {sim['mrr'][-1]*12/1000:.1f} kEUR ({int(sim['schools'][-1])} schools)")
+    print(f"Break-even (API)  : M{sim['months'][be_idx]} ({int(sim['schools'][be_idx])} schools)")
+    print(f"Cash troughs      : API annual {sim['cum_api_annual'].min()/1000:.1f} kEUR | API monthly {sim['cum_api_monthly'].min()/1000:.1f} kEUR | Local Mac Mini {sim['cum_local'].min()/1000:.1f} kEUR")
 
 
 ALL = [fig_unit_economics_scaling, fig_cashflow_24m]

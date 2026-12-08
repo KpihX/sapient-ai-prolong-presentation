@@ -1,15 +1,15 @@
 ---
 layout: figure
 figure: cashflow_24m
-caption: "Simulation 24 mois (2 pilotes M1-M2 -> 51 écoles M24, ARR 177 k€) : point mort M7 (11 écoles), creux trésorerie -8 k€ (annuel, BFR < 0) vs -12,6 k€ (mensuel)."
+caption: "Trésorerie cumulée sur 24 mois (290 €/mois/école) : le Cloud API minimise le besoin en fonds propres (~8-13 k€), le Souverain Mac Mini exige plus de capital matériel, le Gratuit bloque à 4 écoles."
 ---
 
-# Trajectoire financière : Cash-Flow 24 mois, BFR & Capitaux propres
+# Trajectoire de Cash-Flow sur 24 mois : les 3 modèles comparés
 
 ## Notes
 
-Cette slide présente la trajectoire financière réaliste sur 24 mois (modélisée dans scripts/figures/economics.py).
+Cette courbe de Cash-Flow cumulée compare directement l'impact trésorerie des trois modèles sur 24 mois (modèle Python dans scripts/figures/economics.py).
 
-À gauche, la montée en MRR face à la structure de coûts fixes (2 750 €/mois M1-M12 puis 5 750 €/mois M13-M24 avec recrutement Ops/Sales) et variables (22,6 €/école/mois) : le point mort opérationnel est atteint dès M7 avec 11 établissements payants (3,2 k€ MRR).
-
-À droite, l'impact concret du BFR sur le besoin en capitaux propres : en facturation mensuelle, le creux de trésorerie atteint -12,6 k€ (payback M15) ; en facturation annuelle (3 200 €/an encaissés d'avance), le BFR devient négatif, limitant le besoin en fonds propres à ~8 k€ avec un retour à l'équilibre trésorerie dès M4. Je suis prêt pour vos questions, avec deux annexes disponibles sur le scaling N utilisateurs et l'architecture détaillée.
+- Modèle Gratuit (courbe rouge) : plafonné à ~224 utilisateurs (4 écoles), la croissance s'arrête et la trésorerie se dégrade continuellement.
+- Modèle Cloud API (courbes cyan et vert) : coûts fixes bas, coût variable faible (0,41 €/user). Le besoin en capitaux propres reste contenu à ~13 k€ en paiement mensuel (retour à l'équilibre M15), et tombe à ~8 k€ avec un paiement annuel encaissé d'avance (trésorerie positive dès M4).
+- Modèle Souverain Local sur Mac Mini M4 Pro (courbe ambre) : achats matériels par paliers de 112 utilisateurs (coûts fixes élevés, coût variable minimal 0,11 €/user) -> creux de trésorerie plus profond, pertinent en option premium sur site financée par l'établissement.
