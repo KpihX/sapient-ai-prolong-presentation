@@ -210,12 +210,52 @@ def fill_video(prs, slide: slidesmod.Slide):
     return page
 
 
+def fill_top_image_cards(prs, slide: slidesmod.Slide):
+    """Top wide cropped visual + horizontal row of sleek bottom cards."""
+    page = _chrome_slide(prs, slide)
+    kit.textbox(page, theme.TITLE_BOX, slide.head, theme.HEAD_SLIDE)
+    top_y = 1.15
+    fig_h = 3.55
+    fig_path = (ROOT / slide.image) if slide.image else (FIGS / f"{slide.figure}.png")
+    kit.fit_picture(page, kit.Box(theme.MARGIN_X, top_y, theme.CONTENT_W, fig_h), fig_path, anchor="top")
+
+    cards = slide.columns
+    if cards:
+        n = len(cards)
+        gap = 0.22
+        cw = (theme.CONTENT_W - gap * (n - 1)) / n
+        cy = 4.95
+        ch = 1.68
+        for i, col in enumerate(cards):
+            x = theme.MARGIN_X + i * (cw + gap)
+            card = page.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(x), Inches(cy), Inches(cw), Inches(ch))
+            card.fill.solid()
+            card.fill.fore_color.rgb = RGBColor.from_string(theme.SURFACE)
+            card.line.color.rgb = RGBColor.from_string(theme.BORDER)
+            card.line.width = Pt(1.0)
+            card.shadow.inherit = False
+            c_hex = theme.COLOURS.get(col.colour, theme.TEAL)
+            strip = page.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(x), Inches(cy), Inches(cw), Inches(0.05))
+            strip.fill.solid()
+            strip.fill.fore_color.rgb = RGBColor.from_string(c_hex)
+            strip.line.fill.background()
+            strip.shadow.inherit = False
+            kit.textbox(page, kit.Box(x + 0.16, cy + 0.14, cw - 0.32, 0.36), col.name,
+                        kit.TextStyle(size=12.5, colour=c_hex, bold=True, font=theme.HEAD_FONT))
+            body = col.body or (col.bullets[0].text if col.bullets else "")
+            kit.textbox(page, kit.Box(x + 0.16, cy + 0.56, cw - 0.32, ch - 0.68), body,
+                        kit.TextStyle(size=11.0, colour=theme.BODY_INK, font=theme.BODY_FONT),
+                        anchor=MSO_ANCHOR.TOP)
+    return page
+
+
 SPECS = {
     "title": (fill_title, (), None),
     "video": (fill_video, (), None),
     "figure": (fill_figure, (), 0),
     "columns": (fill_columns, (), None),
     "split": (fill_split, (), None),
+    "top_image_cards": (fill_top_image_cards, (), None),
 }
 
 

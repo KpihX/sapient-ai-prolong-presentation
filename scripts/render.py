@@ -9,7 +9,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(ROOT), str(ROOT / "figures")]
 
-FIGURE_MODULES: tuple[str, ...] = ("charts",)
+FIGURE_MODULES: tuple[str, ...] = ("charts", "economics")
 
 
 def figures() -> None:
