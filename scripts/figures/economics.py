@@ -260,7 +260,7 @@ def fig_unit_economics_scaling() -> pathlib.Path:
 
 
 def fig_cashflow_24m() -> pathlib.Path:
-    """Slide 5: Single full-width 24-month Cumulative Cash-Flow comparing the 3 models."""
+    """Slide 5: Simple full-width 24-month Cash-Flow comparing Sovereign Local vs Inference API."""
     sim = simulate_24m()
     m = sim["months"]
 
@@ -269,62 +269,43 @@ def fig_cashflow_24m() -> pathlib.Path:
     ax = fig.add_axes([0.075, 0.14, 0.895, 0.76])
     _style_ax(ax)
 
-    cf_ann = sim["cum_api_annual"] / 1000.0
     cf_api = sim["cum_api_monthly"] / 1000.0
     cf_loc = sim["cum_local"] / 1000.0
-    cf_fre = sim["cum_free"] / 1000.0
 
     ax.axhline(0, color=P["muted"], lw=1.3)
-    ax.plot(m, cf_ann, color=P["teal_dark"], lw=2.8, marker="s", ms=4.0,
-            label="Modèle Cloud API (paiement annuel d'avance) : fixes bas, variable 0,41 €/user")
-    ax.plot(m, cf_api, color=P["teal"], lw=2.6, marker="o", ms=4.0,
-            label="Modèle Cloud API (paiement mensuel) : fixes bas, variable 0,41 €/user")
-    ax.plot(m, cf_loc, color=P["amber"], lw=2.5, marker="^", ms=4.2,
-            label="Modèle Souverain Local (Mac Mini M4 Pro) : fixes matériels élevés, variable 0,11 €/user")
-    ax.plot(m, cf_fre, color=P["coral"], lw=2.0, ls="--",
-            label="Modèle Gratuit (plafonné à ~224 users / 4 écoles) : non viable en croissance")
+    ax.plot(m, cf_api, color=P["teal"], lw=3.0, marker="o", ms=4.5,
+            label="Inférence API (DeepSeek V4.1 Flash / Mistral) : fixes bas, variable 0,41 €/user")
+    ax.plot(m, cf_loc, color=P["amber"], lw=2.8, marker="^", ms=4.8,
+            label="Souverain Local (Mac Mini M4 Pro) : fixes matériels élevés, variable 0,11 €/user")
 
-    ax.fill_between(m, cf_loc, 0, where=(cf_loc < 0), color=P["amber"], alpha=0.08)
+    ax.fill_between(m, cf_api, 0, where=(cf_api >= 0), color=P["teal"], alpha=0.10)
+    ax.fill_between(m, cf_loc, 0, where=(cf_loc < 0), color=P["amber"], alpha=0.09)
 
-    # Key annotations
     min_api_i = int(np.argmin(cf_api))
     min_loc_i = int(np.argmin(cf_loc))
-    min_ann_i = int(np.argmin(cf_ann))
 
     ax.annotate(
-        f"API annuel : creux {cf_ann[min_ann_i]:.1f} k€\n(retour positif dès M4)",
-        xy=(m[min_ann_i], cf_ann[min_ann_i]),
-        xytext=(3.8, 36.0),
-        color=P["teal_dark"], fontsize=8.8, fontweight="bold",
-        arrowprops=dict(arrowstyle="->", color=P["teal_dark"], lw=1.3),
-    )
-    ax.annotate(
-        f"API mensuel : creux {cf_api[min_api_i]:.1f} k€\n(fonds propres ~13 k€, équilibre M15)",
+        f"Inférence API : creux {cf_api[min_api_i]:.1f} k€\n(fonds propres ~13 k€, équilibre M15, +43 k€ à M24)",
         xy=(m[min_api_i], cf_api[min_api_i]),
-        xytext=(11.2, 10.0),
-        color=P["teal"], fontsize=8.6, fontweight="bold",
-        arrowprops=dict(arrowstyle="->", color=P["teal"], lw=1.3),
+        xytext=(5.5, 16.0),
+        color=P["teal"], fontsize=9.2, fontweight="bold",
+        arrowprops=dict(arrowstyle="->", color=P["teal"], lw=1.5),
     )
     ax.annotate(
         f"Souverain Mac Mini : creux {cf_loc[min_loc_i]:.1f} k€\n(achats matériel par paliers de 112 users)",
         xy=(m[min_loc_i], cf_loc[min_loc_i]),
-        xytext=(1.6, -54.0),
-        color=P["amber"], fontsize=8.6, fontweight="bold",
-        arrowprops=dict(arrowstyle="->", color=P["amber"], lw=1.3),
-    )
-    ax.text(
-        15.2, -73.0,
-        "Gratuit : bloqué à 4 écoles\n(trésorerie en chute libre)",
-        color=P["coral"], fontsize=8.4, fontweight="bold",
+        xytext=(2.2, -39.5),
+        color=P["amber"], fontsize=9.2, fontweight="bold",
+        arrowprops=dict(arrowstyle="->", color=P["amber"], lw=1.5),
     )
 
-    ax.set_title("Courbe de Cash-Flow cumulée sur 24 mois : comparaison des 3 modèles",
-                 color=P["ink"], fontsize=12.0, fontweight="bold", pad=12)
-    ax.set_xlabel("Mois (M1 à M24  |  2 pilotes M1-M2 puis croissance vers 51 écoles)", color=P["body"], fontsize=9.5)
+    ax.set_title("Courbe de Cash-Flow cumulée sur 24 mois : Inférence API vs Souverain Local",
+                 color=P["ink"], fontsize=12.2, fontweight="bold", pad=12)
+    ax.set_xlabel("Mois (M1 à M24  |  2 pilotes M1-M2 puis montée à 51 écoles à 290 €/mois)", color=P["body"], fontsize=9.5)
     ax.set_ylabel("Trésorerie cumulée (k€)", color=P["body"], fontsize=9.5)
     ax.set_xlim(1, 24)
-    ax.set_ylim(-82, 120)
-    leg = ax.legend(loc="upper left", frameon=True, facecolor=P["paper"], edgecolor=P["border"], fontsize=8.5)
+    ax.set_ylim(-48, 56)
+    leg = ax.legend(loc="upper left", frameon=True, facecolor=P["paper"], edgecolor=P["border"], fontsize=9.0)
     for t in leg.get_texts():
         t.set_color(P["ink"])
 
