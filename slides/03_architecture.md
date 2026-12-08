@@ -1,19 +1,16 @@
 ---
 layout: figure
 image: assets/live_n8n_pipeline.png
-caption: "Capture réelle en production (n8n.kpihx-labs.com, 461 ms) : Webhooks WA/Email -> Normalisation -> Annuaires -> LLM NVIDIA NIM -> IF HITL -> MongoDB."
+caption: "Production live (n8n.kpihx-labs.com, ~250 ms) : WhatsApp & Gmail -> Normalisation -> Annuaires -> NVIDIA NIM -> HITL -> MongoDB."
 ---
 
-# Architecture technique : pipeline data n8n-first et contrat d'API strict
-
-> Séparation nette entre orchestration d'ingestion, inférence structurée, persistance documentaire et présentation.
+# Architecture data : pipeline n8n 11 nœuds et contrat strict
 
 ## Notes
 
-Passons à l'architecture technique. Nous avons conçu le backend autour d'un principe simple : garder l'orchestration lisible et auditable avec n8n, tout en imposant des contrats de données stricts entre chaque étape et en évitant toute sur-ingénierie.
+Côté technique, l'objectif est une architecture sobre, auditable et sans sur-ingénierie.
 
-À gauche, les flux entrants arrivent depuis trois sources : WhatsApp via un pont Baileys, les e-mails, et un jeu de données de démonstration pour rejouer des scénarios de bout en bout. Chaque source passe par un noeud de normalisation dédié dans n8n qui produit un format canonique unique, quelle que soit l'origine du message.
-
-Au centre, le pipeline enrichit d'abord l'événement de manière déterministe en croisant deux référentiels MongoDB (staff_directory et family_directory), puis applique un pré-classement par règles. Cela évite d'envoyer du bruit brut au modèle de langage et ancre le contexte métier avant l'inférence. Le LLM (NVIDIA NIM) n'intervient ensuite que pour générer un JSON strictement typé : résumé, niveau d'urgence, catégorie, action requise, et surtout un objet explicite calendar_patch lorsqu'un créneau est impacté. Un noeud Parse Classified Event valide cette sortie et route les impacts agenda vers la branche HITL avant écriture.
-
-À droite, les événements structurés sont persistés directement dans MongoDB (school_events), sans base vectorielle inutile pour rester léger et rapide. Enfin, l'interface React/TypeScript consomme quatre routes REST explicites (brief, feed, event et action), avec une séparation stricte entre les workflows publiés et le reset de démo.
+1. Ingestion : WhatsApp (pont Baileys multi-session) et Gmail (poller OAuth2 12 s) poussent vers le pipeline n8n.
+2. Normalisation et enrichissement déterministe : schéma canonique unique + jointure sur les annuaires MongoDB avant d'appeler l'IA.
+3. Inférence ciblée : NVIDIA NIM renvoie un JSON strict (urgence, résumé, calendar_patch) sécurisé par un fallback déterministe FR/EN.
+4. Stockage simple : MongoDB uniquement, zéro base vectorielle inutile, API FastAPI consommée par le frontend React/TypeScript.

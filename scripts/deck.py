@@ -83,7 +83,9 @@ def fill_figure(prs, slide: slidesmod.Slide):
     kit.textbox(page, theme.TITLE_BOX, slide.head, theme.HEAD_SLIDE)
     if slide.sub:
         kit.textbox(page, theme.SUB_BOX, slide.sub, theme.SUB_SLIDE)
-    box = theme.FIG_BOX_CAPTIONED if slide.caption else theme.FIG_BOX
+    top_y = 1.48 if slide.sub else 1.18
+    fig_h = (6.30 if slide.caption else 6.66) - top_y
+    box = kit.Box(theme.MARGIN_X, top_y, theme.CONTENT_W, fig_h)
     fig_path = (ROOT / slide.image) if slide.image else (FIGS / f"{slide.figure}.png")
     kit.fit_picture(page, box, fig_path, anchor="top")
     if slide.caption:
@@ -101,8 +103,8 @@ def fill_columns(prs, slide: slidesmod.Slide):
     n = max(1, len(slide.columns))
     gap = 0.30
     col_w = (theme.CONTENT_W - gap * (n - 1)) / n
-    top_y = 1.55
-    card_h = 4.15 if outcome else 5.00
+    top_y = 1.55 if slide.sub else 1.24
+    card_h = (5.68 if outcome else 6.52) - top_y
 
     for i, col in enumerate(slide.columns):
         x = theme.MARGIN_X + i * (col_w + gap)
@@ -154,26 +156,28 @@ def fill_split(prs, slide: slidesmod.Slide):
     left_w = 4.35
     right_x = theme.MARGIN_X + left_w + 0.35
     right_w = theme.CONTENT_W - left_w - 0.35
+    top_y = 1.52 if slide.sub else 1.22
+    card_h = 6.57 - top_y
 
-    card = page.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(theme.MARGIN_X), Inches(1.52), Inches(left_w), Inches(5.05))
+    card = page.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(theme.MARGIN_X), Inches(top_y), Inches(left_w), Inches(card_h))
     card.fill.solid()
     card.fill.fore_color.rgb = RGBColor.from_string(theme.SURFACE)
     card.line.color.rgb = RGBColor.from_string(theme.BORDER)
     card.line.width = Pt(1.0)
     card.shadow.inherit = False
 
-    strip = page.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(theme.MARGIN_X), Inches(1.52), Inches(left_w), Inches(0.06))
+    strip = page.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(theme.MARGIN_X), Inches(top_y), Inches(left_w), Inches(0.06))
     strip.fill.solid()
     strip.fill.fore_color.rgb = RGBColor.from_string(theme.TEAL)
     strip.line.fill.background()
     strip.shadow.inherit = False
 
-    tb = page.shapes.add_textbox(Inches(theme.MARGIN_X + 0.22), Inches(1.74), Inches(left_w - 0.44), Inches(4.65))
+    tb = page.shapes.add_textbox(Inches(theme.MARGIN_X + 0.22), Inches(top_y + 0.28), Inches(left_w - 0.44), Inches(card_h - 0.45))
     bullets = slide.bullets or (slide.columns[0].bullets if slide.columns else [])
-    kit.set_bullets(tb, bullets, levels=theme.LEVELS, anchor=MSO_ANCHOR.TOP, hang_in=0.28, line_pct=118, accent=theme.TEAL)
+    kit.set_bullets(tb, bullets, levels=theme.LEVELS, anchor=MSO_ANCHOR.TOP, hang_in=0.28, line_pct=125, accent=theme.TEAL)
 
     fig_path = (ROOT / slide.image) if slide.image else (FIGS / f"{slide.figure}.png")
-    fig_box = kit.Box(right_x, 1.52, right_w, 4.75 if slide.caption else 5.05)
+    fig_box = kit.Box(right_x, top_y, right_w, (6.26 if slide.caption else 6.57) - top_y)
     kit.fit_picture(page, fig_box, fig_path, anchor="top")
     if slide.caption:
         kit.textbox(page, kit.Box(right_x, 6.36, right_w, 0.35), slide.caption, theme.CAPTION_STYLE)
